@@ -1,0 +1,47 @@
+From 2c2f629cc2985978fd645c6f3c7d474e721ff308 Mon Sep 17 00:00:00 2001
+From: Anders Lindh Olsson <anders.lindh.olsson@gmail.com>
+Date: Thu, 10 Dec 2026 10:20:30 +0100
+Subject: [PATCH] libCom: Avoid undefined cast of literals to epicsInt32
+
+postfix() checks whether a number in an expression is a whole number
+by converting it to epicsInt32 and comparing the result with the
+original. That conversion is undefined behavior when the number is
+outside the epicsInt32 range, which includes Inf and NaN.
+
+Clang 22 on x86_64 compiles the check as "is the number equal to
+itself rounded toward zero", which is true for Inf. Inf is then stored
+as an integer, and the Inf tests in epicsCalcTest fail.
+
+Only cast when the value is in range.
+---
+ modules/libcom/src/calc/postfix.c | 7 ++++++-
+ 1 file changed, 6 insertions(+), 1 deletion(-)
+
+diff --git a/modules/libcom/src/calc/postfix.c b/modules/libcom/src/calc/postfix.c
+index 111331d5b..dbfaa4f75 100644
+--- a/modules/libcom/src/calc/postfix.c
++++ b/modules/libcom/src/calc/postfix.c
+@@ -17,6 +17,7 @@
+ #include <stdio.h>
+ #include <string.h>
+ #include <ctype.h>
++#include <limits.h>
+ 
+ #include "dbDefs.h"
+ #include "epicsAssert.h"
+@@ -265,7 +266,11 @@ LIBCOM_API long
+                     goto bad;
+                 }
+                 psrc = pnext;
+-                lit_i = (epicsInt32) lit_d;
++                /* Converting a value outside the epicsInt32 range (or Inf,
++                 * NaN) is undefined behavior, so check the range first. */
++                lit_i = 0;
++                if (lit_d >= INT_MIN && lit_d <= INT_MAX)
++                    lit_i = (epicsInt32) lit_d;
+                 if (lit_d != (double) lit_i) {
+                     *pout++ = pel->code;
+                     memcpy(pout, &lit_d, sizeof(double));
+-- 
+2.49.0
+
