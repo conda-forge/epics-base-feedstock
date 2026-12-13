@@ -24,13 +24,14 @@ source:
   patches:
     - RULES_BUILD_remove_mkdir.patch
     - increase_default_errlog_size.patch
+    - calc_literal_int_cast.patch
     - if: win
       then:
         - iocshTest-patch-for-windows-line-endings.patch
         - skip_testCaProvider_on_windows.patch
 
 build:
-  number: 3
+  number: 4
 
 outputs:
   - package:
