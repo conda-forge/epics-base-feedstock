@@ -6,8 +6,8 @@ index e38bbcf08..46e2947f9 100644
  
  $(LIBNAME) $(SHRLIBNAME) $(LOADABLE_SHRLIBNAME): | $(INSTALL_LIB)
  $(INSTALL_LIB):
--	@$(MKDIR) $@
-+#	@$(MKDIR) $@
+-	$(MKDIR) $@
++#	$(MKDIR) $@
  
  #---------------------------------------------------------------
  # C++ munching for VxWorks
